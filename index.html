@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Escáner de huella visible · Escudo Digital</title>
+  <title>Auditoría express · Escudo Digital</title>
   <style>
     :root {
       --navy: #1c324b;
@@ -11,529 +11,385 @@
       --cream: #efe6d6;
       --sand: #d4a373;
       --white: #ffffff;
-      --ink: #1c324b;
-      --muted: #536478;
       --ok: #1f6f54;
-      --shadow: 0 10px 24px rgba(28, 50, 75, 0.12);
-      --radius: 14px;
+      --muted: #536478;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
       background:
         radial-gradient(rgba(212, 163, 115, 0.35) 1.25px, transparent 1.25px),
         var(--cream);
       background-size: 22px 22px;
-      color: var(--ink);
+      color: var(--navy);
       min-height: 100vh;
     }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
+    header {
       background: var(--navy);
       color: var(--cream);
-      padding: 12px 20px;
+      padding: 12px 18px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
+    .brand { font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .badge { background: var(--burnt); color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; }
+    .progress-wrap { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+    .bar { width: 130px; height: 8px; background: rgba(255,255,255,.22); border-radius: 99px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0%; background: var(--sand); transition: width .25s ease; }
 
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .brand-badge { background: var(--burnt); color: var(--white); padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; }
+    main { max-width: 1020px; margin: 0 auto; padding: 18px 14px 44px; }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .hint { margin: 2px 0 0; font-size: 0.88rem; color: var(--muted); }
+    .btns { display: flex; gap: 8px; }
+    button { border: none; border-radius: 9px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+    .btn-go { background: var(--burnt); color: #fff; }
+    .btn-reset { background: #fff; color: var(--navy); border: 1.5px solid var(--sand); }
 
-    .meter-box {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(212, 163, 115, 0.45);
-      border-radius: 10px;
-      padding: 8px 12px;
-      min-width: 250px;
+    .deck {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
     }
-
-    .meter-label { display: flex; justify-content: space-between; gap: 10px; font-size: 0.82rem; margin-bottom: 5px; }
-    .risk-meter { display: none; color: #ffd4b8; }
-    .risk-meter.show { display: inline; }
-
-    .bar { height: 9px; border-radius: 999px; background: rgba(239, 230, 214, 0.25); overflow: hidden; }
-    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--sand), var(--burnt)); transition: width 0.3s ease; }
-    .bar-fill.ok-bar { background: linear-gradient(90deg, #2e9e77, var(--ok)); }
-
-    .container { max-width: 1220px; margin: 0 auto; padding: 24px 18px 56px; }
-
-    .hero {
+    .item {
       background: var(--white);
       border: 2px solid var(--sand);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 6px 14px rgba(28, 50, 75, 0.08);
+      transition: transform .15s ease, border-color .15s ease;
     }
-
-    .hero h1 { margin: 4px 0 6px; font-size: clamp(1.35rem, 2.4vw, 1.9rem); }
-    .hero p { margin: 0; color: var(--muted); max-width: 74ch; font-size: 0.96rem; }
-
-    .tag {
-      display: inline-block;
-      background: var(--cream);
-      color: var(--burnt);
-      border: 1px solid var(--sand);
-      font-weight: 700;
-      font-size: 0.75rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      text-transform: uppercase;
+    .item:active { cursor: grabbing; transform: scale(.97); }
+    .item.selected { border-color: var(--burnt); box-shadow: 0 0 0 3px rgba(183,86,27,.22); }
+    .thumb {
+      width: 100%;
+      height: 76px;
+      border-radius: 10px;
+      background: #f8f2e8;
+      border: 1px solid rgba(212, 163, 115, 0.55);
+      display: grid;
+      place-items: center;
+      margin-bottom: 8px;
     }
+    .thumb svg { width: 52px; height: 52px; }
+    .item strong { display: block; font-size: 0.88rem; line-height: 1.25; }
 
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-
-    button { cursor: pointer; border: none; border-radius: 10px; font-family: inherit; font-weight: 700; }
-    .btn-primary { background: var(--burnt); color: var(--white); padding: 11px 18px; }
-    .btn-secondary { background: var(--cream); color: var(--navy); border: 1.5px solid var(--sand); padding: 11px 14px; }
-
-    .layout-rows { display: flex; flex-direction: column; gap: 18px; }
+    .zones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 720px) { .zones { grid-template-columns: 1fr; } }
 
     .zone {
-      background: rgba(255, 255, 255, 0.76);
+      background: rgba(255,255,255,.78);
       border: 2px dashed var(--sand);
-      border-radius: var(--radius);
-      padding: 14px;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 165px;
+      transition: background .15s ease, border-color .15s ease;
     }
-
-    .zone.drag-over { border-color: var(--burnt); background: #fff7f0; }
-
-    .zone-header {
+    .zone.over { background: #fff6ee; border-color: var(--burnt); border-style: solid; }
+    .zone-head {
+      font-weight: 800;
+      font-size: 0.94rem;
+      margin-bottom: 8px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid rgba(28, 50, 75, 0.14);
+      gap: 7px;
     }
+    .zone-head svg { width: 22px; height: 22px; flex-shrink: 0; }
 
-    .zone-title { font-weight: 800; font-size: 0.98rem; }
-    .zone-meta { font-size: 0.76rem; color: var(--muted); font-weight: 700; }
-
-    .pool-cards {
-      display: flex;
-      flex-direction: row;
-      gap: 12px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      min-height: 148px;
-      align-items: stretch;
-    }
-
-    .targets-row {
-      display: flex;
-      flex-direction: row;
-      gap: 12px;
-      align-items: stretch;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .targets-row .zone {
-      flex: 1 1 0;
-      min-width: 240px;
-      min-height: 142px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .zone-cards-row {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: flex-start;
-      flex: 1;
-    }
-
-    .card {
-      background: var(--white);
-      border: 1.5px solid var(--sand);
-      border-radius: 12px;
-      padding: 11px 12px;
-      box-shadow: 0 4px 10px rgba(28, 50, 75, 0.08);
-      cursor: grab;
-      touch-action: none;
-      flex: 0 0 215px;
-      min-width: 195px;
-      transform: scale(1);
-      transform-origin: top left;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, padding 0.2s ease;
-    }
-
-    .card:active { cursor: grabbing; }
-    .card.dragging { opacity: 0.55; }
-
-    .card.in-target {
-      flex: 0 0 auto;
-      min-width: 0;
-      max-width: 100%;
-      padding: 7px 10px;
+    .placed {
+      background: var(--navy);
+      color: var(--cream);
       border-radius: 10px;
-      transform: scale(0.86);
-      transform-origin: center left;
-      margin-right: -18px;
-      margin-bottom: -4px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-
-    .card.in-target.dropped-anim {
-      animation: dropScale 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes dropScale {
-      0% { transform: scale(1.04); }
-      60% { transform: scale(0.82); }
-      100% { transform: scale(0.86); }
-    }
-
-    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-    .card-title-group { display: flex; align-items: center; gap: 8px; }
-
-    .card-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: var(--cream);
-      border: 1px solid var(--sand);
-      color: var(--navy);
+    .placed.ok { background: var(--ok); color: #fff; }
+    .placed.bad { background: var(--burnt); color: #fff; }
+    .placed-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: rgba(255,255,255,.16);
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      transition: width 0.2s ease, height 0.2s ease;
+    }
+    .placed-icon svg { width: 20px; height: 20px; }
+    .placed-text { min-width: 0; flex: 1; }
+    .placed-title { font-weight: 700; display: block; }
+    .line {
+      display: block;
+      font-size: 0.74rem;
+      opacity: .96;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
     }
 
-    .card.in-target .card-icon { width: 24px; height: 24px; border-radius: 7px; }
-    .card-icon svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-    .card.in-target .card-icon svg { width: 14px; height: 14px; }
-
-    .card-name { font-weight: 800; font-size: 0.92rem; white-space: nowrap; }
-    .card.in-target .card-name { font-size: 0.82rem; }
-
-    .card-reason { font-size: 0.8rem; color: var(--muted); margin: 7px 0 0; line-height: 1.35; }
-    .card.in-target .card-reason { display: none; }
-
-    .feedback { margin-top: 6px; font-size: 0.74rem; font-weight: 700; padding: 4px 7px; border-radius: 7px; display: none; white-space: nowrap; }
-    .feedback.ok { display: block; background: #e8f5ef; color: var(--ok); }
-    .feedback.warn { display: block; background: #fff1e8; color: var(--burnt); }
-
-    .summary {
-      display: none;
-      margin-top: 22px;
+    .result {
+      margin-top: 14px;
       background: var(--white);
       border: 2px solid var(--navy);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      box-shadow: var(--shadow);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: none;
+      font-size: 0.9rem;
     }
-
-    .summary.show { display: block; }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin: 14px 0;
-    }
-
-    .stat { background: var(--cream); border-radius: 12px; padding: 14px; }
-    .stat strong { display: block; font-size: 1.45rem; color: var(--navy); }
-    .stat.risk-stat { display: none; border: 1.5px solid var(--burnt); background: #fff5ee; }
-    .stat.risk-stat.show { display: block; }
+    .result.show { display: block; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">ESCUDO DIGITAL</span>
-      <span>Escáner de huella visible</span>
-    </div>
-    <div class="meter-box">
-      <div class="meter-label">
-        <span>Progreso / Aciertos: <strong id="hitPctText">0 %</strong></span>
-        <span class="risk-meter" id="topRiskWrap">Riesgo: <strong id="scoreText">0 %</strong></span>
-      </div>
-      <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+  <header>
+    <div class="brand"><span class="badge">ESCUDO</span> Auditoría express</div>
+    <div class="progress-wrap">
+      <span id="scoreLabel">0 / 5</span>
+      <div class="bar"><i id="barFill"></i></div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
+  <main>
+    <div class="top-bar">
       <div>
-        <span class="tag">Actividad interactiva · Desliza y clasifica</span>
-        <h1>Arrastra cada elemento hacia donde creas que va</h1>
-        <p>Solo desliza cada tarjeta a su apartado. La barra empieza en <strong>0 %</strong> y al comprobar muestra tu porcentaje de aciertos. <em>Bio-rutina</em> = horarios, colegio o lugares frecuentes escritos en tu perfil.</p>
+        <h1>Tu cara, tu historia</h1>
+        <p class="hint">Arrastra cada escena (o tócala y elige zona) · Toca una ficha colocada para devolverla.</p>
       </div>
-      <div class="actions">
-        <button class="btn-secondary" id="resetBtn" type="button">Reiniciar</button>
-        <button class="btn-primary" id="checkBtn" type="button">Comprobar</button>
+      <div class="btns">
+        <button class="btn-reset" id="resetBtn" type="button">Reiniciar</button>
+        <button class="btn-go" id="checkBtn" type="button">Comprobar</button>
+      </div>
+    </div>
+
+    <section class="deck" id="deck" aria-label="Piezas del perfil"></section>
+
+    <section class="zones" aria-label="Ajustes">
+      <div class="zone" data-zone="privado">
+        <div class="zone-head">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2.5" fill="#1c324b"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="#b7561b" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          Privado
+        </div>
+        <div class="list" id="list-privado"></div>
+      </div>
+      <div class="zone" data-zone="sin-etiqueta">
+        <div class="zone-head">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="11" r="6.5" fill="#d4a373"/>
+            <circle cx="12" cy="11" r="2.2" fill="#1c324b"/>
+            <path d="M4 4l16 16" stroke="#b7561b" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+          Sin etiqueta/ubicación
+        </div>
+        <div class="list" id="list-sin-etiqueta"></div>
+      </div>
+      <div class="zone" data-zone="seguro">
+        <div class="zone-head">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3l8 3.5v5.5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6.5L12 3z" fill="#1f6f54"/>
+            <path d="M8.5 12l2.3 2.3 4.7-4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Seguro
+        </div>
+        <div class="list" id="list-seguro"></div>
       </div>
     </section>
 
-    <section class="layout-rows" aria-label="Tablero de clasificación">
-      <div class="zone" data-zone="origen">
-        <div class="zone-header">
-          <span class="zone-title">Perfil inicial</span>
-          <span class="zone-meta">Fila horizontal · Desliza desde aquí</span>
-        </div>
-        <div class="pool-cards" id="zone-origen"></div>
-      </div>
-
-      <div class="targets-row">
-        <div class="zone" data-zone="publico">
-          <div class="zone-header">
-            <span class="zone-title">Público seguro</span>
-            <span class="zone-meta">Visible para todos</span>
-          </div>
-          <div class="zone-cards-row" id="zone-publico"></div>
-        </div>
-
-        <div class="zone" data-zone="privacidad">
-          <div class="zone-header">
-            <span class="zone-title">Ajustar privacidad</span>
-            <span class="zone-meta">Solo cercanos</span>
-          </div>
-          <div class="zone-cards-row" id="zone-privacidad"></div>
-        </div>
-
-        <div class="zone" data-zone="eliminar">
-          <div class="zone-header">
-            <span class="zone-title">Eliminar / no publicar</span>
-            <span class="zone-meta">Sin exponer</span>
-          </div>
-          <div class="zone-cards-row" id="zone-eliminar"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="summary" id="summaryPanel" aria-live="polite">
-      <span class="tag" id="badgeText">Resultado</span>
-      <h2>Resultado de tu clasificación</h2>
-      <div class="summary-grid">
-        <div class="stat"><span>Porcentaje de aciertos</span><strong id="accuracyScore">0 %</strong></div>
-        <div class="stat"><span>Elementos correctos</span><strong id="correctCount">0 / 6</strong></div>
-        <div class="stat risk-stat" id="finalRiskStat"><span>Riesgo por errores</span><strong id="finalScore">0 %</strong></div>
-      </div>
-    </section>
+    <div class="result" id="resultBox"></div>
   </main>
 
   <script>
-    const ICONS = {
-      pin: '<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
-      uniforme: '<svg viewBox="0 0 24 24"><path d="M8 4l4 2 4-2 4 4-3 3v9H7v-9L4 8l4-4z"/></svg>',
-      foto: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5-6 6-2-2-5 5"/></svg>',
-      story: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><polygon points="10 8 16 12 10 16 10 8"/></svg>',
-      bio: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
-      perfil: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>'
+    const ART = {
+      geo: `
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="18" y="8" width="28" height="48" rx="5" fill="#1c324b"/>
+          <rect x="22" y="14" width="20" height="34" rx="2" fill="#efe6d6"/>
+          <path d="M32 41s7-6.5 7-11.5a7 7 0 1 0-14 0C25 34.5 32 41 32 41z" fill="#b7561b"/>
+          <circle cx="32" cy="29.5" r="2.4" fill="#fff"/>
+        </svg>`,
+      uniforme: `
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M22 16l10 5 10-5 11 9-7 7v20H20V32l-7-7 9-9z" fill="#1c324b"/>
+          <path d="M27 21l5 8 5-8" stroke="#d4a373" stroke-width="2.5"/>
+          <circle cx="47" cy="18" r="7" fill="#b7561b"/>
+          <path d="M44.5 18h5M47 15.5v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      audio: `
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="22" fill="#d4a373" opacity=".35"/>
+          <rect x="25" y="15" width="14" height="24" rx="7" fill="#b7561b"/>
+          <path d="M18 31a14 14 0 0 0 28 0M32 45v8M24 53h16" stroke="#1c324b" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      paisaje: `
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="10" y="14" width="44" height="36" rx="5" fill="#1f6f54"/>
+          <circle cx="44" cy="24" r="5" fill="#efe6d6"/>
+          <path d="M14 46l13-14 9 9 7-6 7 11H14z" fill="#efe6d6"/>
+        </svg>`,
+      bio: `
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect x="16" y="10" width="32" height="44" rx="4" fill="#fff" stroke="#1c324b" stroke-width="3"/>
+          <circle cx="32" cy="24" r="6" fill="#d4a373"/>
+          <path d="M23 37h18M23 44h12" stroke="#1c324b" stroke-width="3" stroke-linecap="round"/>
+        </svg>`
     };
 
     const ITEMS = [
       {
-        id: "ubicacion",
-        name: "Ubicación",
-        accepted: ["privacidad", "publico"],
-        idealLabel: "Privacidad o Público seguro",
-        icon: ICONS.pin,
-        reason: "Si la usas, mejor en Privacidad o Público seguro (evita el pin en vivo)."
+        id: "geo",
+        name: "Story con ubicación",
+        target: ["privado", "sin-etiqueta"],
+        okLine: "Privacidad y filtros ocultan tu ubicación y frenan clones.",
+        badLine: "Ubicación visible sube el riesgo de clonación y acoso."
       },
       {
         id: "uniforme",
-        name: "Uniforme escolar",
-        accepted: ["privacidad"],
-        idealLabel: "Ajustar privacidad",
-        icon: ICONS.uniforme,
-        reason: "Muestra el colegio o entorno cercano."
+        name: "Foto con uniforme",
+        target: "sin-etiqueta",
+        okLine: "Quitar etiquetas frena el cruce de identidad y suplantación.",
+        badLine: "Etiquetas en fotos públicas facilitan clones y chantaje."
       },
       {
-        id: "evento",
-        name: "Foto en evento",
-        accepted: ["privacidad"],
-        idealLabel: "Ajustar privacidad",
-        icon: ICONS.foto,
-        reason: "Expone rostros y grupos de amigos."
+        id: "audio",
+        name: "Audio en grupo público",
+        target: "privado",
+        okLine: "Privacidad y filtros limitan muestras de voz para IA.",
+        badLine: "Audios abiertos aumentan el riesgo de clonación por IA."
       },
       {
-        id: "viaje",
-        name: "Story de viaje",
-        accepted: ["privacidad"],
-        idealLabel: "Ajustar privacidad",
-        icon: ICONS.story,
-        reason: "Indica salidas o ausencia de casa."
+        id: "paisaje",
+        name: "Foto de paisaje",
+        target: "seguro",
+        okLine: "Sin rostro ni rastro, el aporte a la clonación es bajo.",
+        badLine: "No expone rostro ni historia; verifica antes de confiar."
       },
       {
         id: "bio",
-        name: "Bio-rutina",
-        accepted: ["privacidad"],
-        idealLabel: "Ajustar privacidad",
-        icon: ICONS.bio,
-        reason: "Textos con horarios, colegio o rutinas diarias."
-      },
-      {
-        id: "perfil",
-        name: "Foto de perfil",
-        accepted: ["publico"],
-        idealLabel: "Público seguro",
-        icon: ICONS.perfil,
-        reason: "Retrato neutro sin datos ni fondo sensible."
+        name: "Bio sin datos",
+        target: "seguro",
+        okLine: "Menos datos públicos reduce perfiles falsos; guarda evidencia.",
+        badLine: "Sin datos sensibles ya limita clones; mantén filtros."
       }
     ];
 
-    const ZONES = ["origen", "publico", "privacidad", "eliminar"];
-    const state = Object.fromEntries(ITEMS.map((i) => [i.id, "origen"]));
+    const state = Object.fromEntries(ITEMS.map((i) => [i.id, null]));
+    let selectedId = null;
     let checked = false;
-    let pointerDragId = null;
-    let lastDroppedId = null;
 
-    const summaryPanel = document.getElementById("summaryPanel");
-    const barFill = document.getElementById("barFill");
-    const topRiskWrap = document.getElementById("topRiskWrap");
-    const finalRiskStat = document.getElementById("finalRiskStat");
-
-    function calcAccuracy() {
-      const hits = ITEMS.filter((i) => i.accepted.includes(state[i.id])).length;
-      const hitPct = Math.round((hits / ITEMS.length) * 100);
-      const errorPct = 100 - hitPct;
-      return { hits, hitPct, errorPct };
-    }
-
-    function updateMeter() {
-      const { hitPct, errorPct } = calcAccuracy();
-      const showRisk = checked && errorPct >= 65;
-
-      document.getElementById("hitPctText").textContent = `${checked ? hitPct : 0} %`;
-      document.getElementById("scoreText").textContent = `${errorPct} %`;
-      topRiskWrap.classList.toggle("show", showRisk);
-      finalRiskStat.classList.toggle("show", showRisk);
-      document.getElementById("finalScore").textContent = `${errorPct} %`;
-
-      barFill.style.width = checked ? `${hitPct}%` : "0%";
-      barFill.classList.toggle("ok-bar", checked && hitPct >= 70);
-    }
-
-    function moveCard(id, targetZone) {
-      if (!id || !ZONES.includes(targetZone)) return;
-      state[id] = targetZone;
-      lastDroppedId = targetZone === "origen" ? null : id;
-      render();
-      if (checked) showSummary();
+    function isItemCorrect(item, zone) {
+      if (!zone) return false;
+      const targets = Array.isArray(item.target) ? item.target : [item.target];
+      return targets.includes(zone);
     }
 
     function render() {
-      for (const z of ZONES) {
-        document.getElementById(`zone-${z}`).innerHTML = "";
-      }
-
-      for (const item of ITEMS) {
-        const currentZone = state[item.id];
-        const inTarget = currentZone !== "origen";
-        const card = document.createElement("article");
-        card.className = `card${inTarget ? " in-target" : ""}${lastDroppedId === item.id && inTarget ? " dropped-anim" : ""}`;
-        card.draggable = true;
-        card.dataset.id = item.id;
-
-        card.addEventListener("dragstart", (e) => {
-          e.dataTransfer.setData("text/plain", item.id);
-          card.classList.add("dragging");
-        });
-        card.addEventListener("dragend", () => card.classList.remove("dragging"));
-
-        card.addEventListener("pointerdown", (e) => {
-          if (e.pointerType === "mouse") return;
-          pointerDragId = item.id;
-          card.classList.add("dragging");
-        });
-
-        const isCorrect = item.accepted.includes(currentZone);
-        const feedbackText =
-          item.id === "ubicacion" && isCorrect
-            ? "Bien: sin pin en vivo."
-            : isCorrect
-              ? `Bien (${item.idealLabel})`
-              : `Ver: ${item.idealLabel}`;
-
-        card.innerHTML = `
-          <div class="card-top">
-            <div class="card-title-group">
-              <div class="card-icon" aria-hidden="true">${item.icon}</div>
-              <span class="card-name">${item.name}</span>
-            </div>
-          </div>
-          <p class="card-reason">${item.reason}</p>
-          <div class="feedback ${checked ? (isCorrect ? "ok" : "warn") : ""}">${feedbackText}</div>
-        `;
-
-        document.getElementById(`zone-${currentZone}`).appendChild(card);
-      }
-
-      lastDroppedId = null;
-      updateMeter();
-    }
-
-    function showSummary() {
-      const { hits, hitPct, errorPct } = calcAccuracy();
-      document.getElementById("accuracyScore").textContent = `${hitPct} %`;
-      document.getElementById("correctCount").textContent = `${hits} / ${ITEMS.length}`;
-      document.getElementById("badgeText").textContent =
-        hitPct >= 80 ? `Escudo Activo · ${hitPct} % aciertos` :
-        hitPct >= 50 ? `En Ajuste · ${hitPct} % aciertos` :
-        `Revisar · ${hitPct} % aciertos`;
-
-      const showRisk = errorPct >= 65;
-      topRiskWrap.classList.toggle("show", showRisk);
-      finalRiskStat.classList.toggle("show", showRisk);
-      document.getElementById("finalScore").textContent = `${errorPct} %`;
-
-      summaryPanel.classList.add("show");
-      updateMeter();
-    }
-
-    document.querySelectorAll(".zone").forEach((zone) => {
-      zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("drag-over"); });
-      zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
-      zone.addEventListener("drop", (e) => {
-        e.preventDefault();
-        zone.classList.remove("drag-over");
-        moveCard(e.dataTransfer.getData("text/plain"), zone.dataset.zone);
+      const deck = document.getElementById("deck");
+      deck.innerHTML = "";
+      ["privado", "sin-etiqueta", "seguro"].forEach((z) => {
+        document.getElementById("list-" + z).innerHTML = "";
       });
-    });
 
-    document.addEventListener("pointerup", (e) => {
-      if (!pointerDragId) return;
-      const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".zone");
-      if (target) moveCard(pointerDragId, target.dataset.zone);
-      pointerDragId = null;
-      document.querySelectorAll(".card.dragging").forEach((c) => c.classList.remove("dragging"));
+      let hits = 0;
+      ITEMS.forEach((item) => {
+        const zone = state[item.id];
+        if (!zone) {
+          const card = document.createElement("div");
+          card.className = "item" + (selectedId === item.id ? " selected" : "");
+          card.draggable = true;
+          card.innerHTML = `<div class="thumb">${ART[item.id]}</div><strong>${item.name}</strong>`;
+          card.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.id));
+          card.addEventListener("click", () => {
+            selectedId = selectedId === item.id ? null : item.id;
+            render();
+          });
+          deck.appendChild(card);
+        } else {
+          const isOk = isItemCorrect(item, zone);
+          if (isOk) hits++;
+          const chip = document.createElement("div");
+          chip.className = "placed" + (checked ? (isOk ? " ok" : " bad") : "");
+          chip.draggable = true;
+          chip.innerHTML = `
+            <div class="placed-icon">${ART[item.id]}</div>
+            <div class="placed-text">
+              <span class="placed-title">${item.name}</span>
+              ${checked ? `<span class="line">${isOk ? item.okLine : item.badLine}</span>` : ""}
+            </div>`;
+          chip.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", item.id));
+          chip.addEventListener("click", () => {
+            state[item.id] = null;
+            checked = false;
+            document.getElementById("resultBox").classList.remove("show");
+            render();
+          });
+          document.getElementById("list-" + zone).appendChild(chip);
+        }
+      });
+
+      const placedCount = ITEMS.filter((i) => state[i.id]).length;
+      document.getElementById("scoreLabel").textContent = checked ? `${hits} / 5` : `${placedCount} / 5`;
+      document.getElementById("barFill").style.width = `${(checked ? hits : placedCount) * 20}%`;
+    }
+
+    document.querySelectorAll(".zone").forEach((z) => {
+      z.addEventListener("dragover", (e) => { e.preventDefault(); z.classList.add("over"); });
+      z.addEventListener("dragleave", () => z.classList.remove("over"));
+      z.addEventListener("drop", (e) => {
+        e.preventDefault();
+        z.classList.remove("over");
+        const id = e.dataTransfer.getData("text/plain");
+        if (Object.prototype.hasOwnProperty.call(state, id)) {
+          state[id] = z.dataset.zone;
+          selectedId = null;
+          checked = false;
+          document.getElementById("resultBox").classList.remove("show");
+          render();
+        }
+      });
+      z.addEventListener("click", () => {
+        if (!selectedId) return;
+        state[selectedId] = z.dataset.zone;
+        selectedId = null;
+        checked = false;
+        document.getElementById("resultBox").classList.remove("show");
+        render();
+      });
     });
 
     document.getElementById("checkBtn").addEventListener("click", () => {
       checked = true;
       render();
-      showSummary();
+      const hits = ITEMS.filter((i) => isItemCorrect(i, state[i.id])).length;
+      const box = document.getElementById("resultBox");
+      box.textContent = `Logro: ${hits}/5 · Clave: privacidad y filtros, verificar antes de confiar, guardar evidencia y pedir ayuda.`;
+      box.classList.add("show");
     });
 
     document.getElementById("resetBtn").addEventListener("click", () => {
-      for (const item of ITEMS) state[item.id] = "origen";
+      ITEMS.forEach((i) => (state[i.id] = null));
+      selectedId = null;
       checked = false;
-      lastDroppedId = null;
-      topRiskWrap.classList.remove("show");
-      finalRiskStat.classList.remove("show");
-      summaryPanel.classList.remove("show");
+      document.getElementById("resultBox").classList.remove("show");
       render();
     });
 
